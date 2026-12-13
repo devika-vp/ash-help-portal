@@ -28,9 +28,10 @@ function addMessage(text, from = 'hero') {
   if (!messages) return;
   const row = document.createElement('div');
   row.className = `message ${from === 'user' ? 'user' : ''}`;
+  const time = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).format(new Date());
   row.innerHTML = from === 'hero'
-    ? `<div class="chat-avatar"><img src="/static/images/help.png" alt="Ash" /><video autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="/static/images/icon.mp4" type="video/mp4" /></video></div><div class="bubble">${escapeHtml(text)}</div>`
-    : `<div class="bubble">${escapeHtml(text)}</div>`;
+    ? `<div class="chat-avatar"><img src="/static/images/help.png" alt="Ash" /></div><div class="bubble">${escapeHtml(text)}<span class="bubble-time">${time}</span></div>`
+    : `<div class="bubble">${escapeHtml(text)}<span class="bubble-time">${time}</span></div>`;
   messages.appendChild(row);
   messages.scrollTop = messages.scrollHeight;
 }
@@ -157,6 +158,19 @@ function openChat() {
 
 if (closeChat) closeChat.addEventListener('click', () => chatWindow?.classList.remove('is-open'));
 if (launcher) launcher.addEventListener('click', openChat);
+const resetChat = document.querySelector('#resetChat');
+if (resetChat) resetChat.addEventListener('click', () => {
+  state.step = 0;
+  state.data = {};
+  state.submitting = false;
+  if (messages) messages.innerHTML = '';
+  document.querySelector('.chat-choices')?.remove();
+  if (input) {
+    input.style.display = '';
+  }
+  if (send) send.style.display = '';
+  askCurrent();
+});
 document.querySelectorAll('a[href="#chat"]').forEach(link => link.addEventListener('click', openChat));
 
 // Initialize Chat Flow (popup opens only when user clicks "Talk to Ash")
@@ -178,7 +192,7 @@ askCurrent();
     height = canvas.height = window.innerHeight;
   });
 
-  const numParticles = Math.min(Math.floor(width * 0.04), 60);
+  const numParticles = Math.min(Math.floor(width * 0.025), 36);
   const particles = [];
 
   const colors = ['rgba(167, 139, 250, ', 'rgba(245, 199, 107, ', 'rgba(232, 121, 201, '];
@@ -197,6 +211,11 @@ askCurrent();
 
   let animFrameId = null;
   function render() {
+    if (document.hidden) {
+      animFrameId = null;
+      return;
+    }
+
     ctx.clearRect(0, 0, width, height);
 
     for (let i = 0; i < particles.length; i++) {
@@ -221,7 +240,10 @@ askCurrent();
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && animFrameId === null) {
+    if (document.hidden && animFrameId !== null) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    } else if (!document.hidden && animFrameId === null) {
       animFrameId = requestAnimationFrame(render);
     }
   });
@@ -480,20 +502,7 @@ askCurrent();
 (function initVideoLoopEnforcer() {
   function startPlayback(v) {
     if (!v || v.ended) return;
-    const promise = v.play();
-    if (promise !== undefined) {
-      promise.catch(() => {
-        const handleUserGesture = () => {
-          v.play().catch(() => {});
-          window.removeEventListener('click', handleUserGesture);
-          window.removeEventListener('touchstart', handleUserGesture);
-          window.removeEventListener('scroll', handleUserGesture);
-        };
-        window.addEventListener('click', handleUserGesture, { passive: true });
-        window.addEventListener('touchstart', handleUserGesture, { passive: true });
-        window.addEventListener('scroll', handleUserGesture, { passive: true });
-      });
-    }
+    v.play()?.catch(() => {});
   }
 
   function setupVideo(v) {
@@ -501,62 +510,68 @@ askCurrent();
     v.dataset.loopEnforced = 'true';
     v.loop = true;
     v.playsInline = true;
-
-    startPlayback(v);
-
-    v.addEventListener('ended', () => {
-      v.currentTime = 0;
-      startPlayback(v);
-    });
-
-    v.addEventListener('waiting', () => {
-      startPlayback(v);
-    });
-
-    v.addEventListener('stalled', () => {
-      startPlayback(v);
-    });
-
-    v.addEventListener('pause', () => {
-      if (!v.ended && v.muted) {
-        setTimeout(() => startPlayback(v), 100);
-      }
-    });
-  }
-
-  function initAll() {
-    document.querySelectorAll('video').forEach(setupVideo);
-  }
-
-  initAll();
-  
-  // Monitor dynamically added video elements (e.g. chat messages, lightbox)
-  const observer = new MutationObserver(() => initAll());
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  // Heartbeat to automatically unfreeze any stalled background/hero videos
-  setInterval(() => {
-    if (document.hidden) return;
-    document.querySelectorAll('video').forEach(v => {
-      if (v.muted && (v.paused || v.readyState < 3) && !v.ended) {
+    v.addEventListener('canplay', () => {
+      const bounds = v.getBoundingClientRect();
+      if (!document.hidden && bounds.bottom > -200 && bounds.top < window.innerHeight + 200) {
         startPlayback(v);
       }
-    });
-  }, 1500);
+    }, { once: true });
+  }
 
-  // Resume all videos immediately when user returns to tab or window gains focus
-  const resumeAll = () => {
-    document.querySelectorAll('video').forEach(v => {
-      if (v.muted && !v.ended) {
-        startPlayback(v);
+  function loadSources(video) {
+    let hasDeferredSource = false;
+    video.querySelectorAll('source[data-src]').forEach(source => {
+      source.src = source.dataset.src;
+      source.removeAttribute('data-src');
+      hasDeferredSource = true;
+    });
+    if (hasDeferredSource) video.load();
+  }
+
+  const videoObserver = new IntersectionObserver(entries => {
+    entries.forEach(({ target: video, isIntersecting }) => {
+      if (isIntersecting) {
+        loadSources(video);
+        setupVideo(video);
+        startPlayback(video);
+      } else {
+        video.pause();
       }
     });
-  };
+  }, { rootMargin: '200px 0px' });
+
+  function observeVideo(video) {
+    if (!video || video.dataset.videoObserved) return;
+    video.dataset.videoObserved = 'true';
+    videoObserver.observe(video);
+  }
+
+  document.querySelectorAll('video').forEach(observeVideo);
+
+  const addedVideosObserver = new MutationObserver(records => {
+    records.forEach(record => {
+      record.addedNodes.forEach(node => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        if (node.matches('video')) observeVideo(node);
+        node.querySelectorAll('video').forEach(observeVideo);
+      });
+    });
+  });
+  addedVideosObserver.observe(document.body, { childList: true, subtree: true });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) resumeAll();
+    if (document.hidden) {
+      document.querySelectorAll('video').forEach(video => video.pause());
+      return;
+    }
+    document.querySelectorAll('video').forEach(video => {
+      const bounds = video.getBoundingClientRect();
+      if (bounds.bottom > -200 && bounds.top < window.innerHeight + 200) {
+        loadSources(video);
+        startPlayback(video);
+      }
+    });
   });
-  window.addEventListener('focus', resumeAll);
 })();
 
 /* ==========================================================================

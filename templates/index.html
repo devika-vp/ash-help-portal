@@ -17,7 +17,7 @@
 
 <body>
   <!-- Background Video & Dynamic Particle Canvas Overlay -->
-  <video class="site-background-video" id="bgVideo" autoplay muted loop playsinline webkit-playsinline preload="auto"
+  <video class="site-background-video" id="bgVideo" autoplay muted loop playsinline webkit-playsinline preload="metadata"
     aria-hidden="true">
     <source src="{{ url_for('static', filename='images/back.mp4') }}" type="video/mp4" />
   </video>
@@ -140,8 +140,8 @@
 
       <!-- Ash Character Visual with Glowing Purple Aura -->
       <div class="ash-tab-media reveal delay-one tilt-card" id="heroMediaCard">
-        <video class="hero-card-video ash-video" autoplay muted loop playsinline webkit-playsinline preload="auto"
-          poster="{{ url_for('static', filename='images/logo.jpg') }}" aria-label="Ash superhero video loop">
+        <video class="hero-card-video ash-video" autoplay muted loop playsinline webkit-playsinline preload="metadata"
+          poster="{{ url_for('static', filename='images/help.png') }}" aria-label="Ash superhero video loop">
           <source src="{{ url_for('static', filename='images/ash-hero-transparent.webm') }}" type="video/webm" />
           <source src="{{ url_for('static', filename='images/hero.mp4') }}" type="video/mp4" />
         </video>
@@ -482,8 +482,9 @@
           data-type="video" data-title="Neon Metropolis"
           data-desc="Dynamic nocturnal cityscape under Ash's protective watch.">
           <div class="gallery-media-wrapper">
-            <video autoplay muted loop playsinline webkit-playsinline preload="auto">
-              <source src="{{ url_for('static', filename='images/city.mp4') }}" type="video/mp4" />
+            <video autoplay muted loop playsinline webkit-playsinline preload="none"
+              poster="{{ url_for('static', filename='images/background1.jpeg') }}">
+                <source data-src="{{ url_for('static', filename='images/city.mp4') }}" type="video/mp4" />
             </video>
             <div class="gallery-overlay">
               <span class="gallery-badge">MOTION LOOP</span>
@@ -673,17 +674,14 @@
           <div class="chat-top">
             <div class="chat-avatar">
               <img src="{{ url_for('static', filename='images/help.png') }}" alt="Ash" />
-              <video autoplay muted loop playsinline webkit-playsinline preload="auto"
-                poster="{{ url_for('static', filename='images/help.png') }}" aria-label="Ash signal icon">
-                <source src="{{ url_for('static', filename='images/icon.mp4') }}" type="video/mp4" />
-              </video>
             </div>
             <div>
-              <strong>Ash</strong>
-              <small>small hero, on call</small>
+              <strong>DIAL-A-HERO NEURAL LINK</strong>
+              <small><span class="online-dot"></span> Active Hero Agent</small>
             </div>
-            <span class="chat-live">LIVE</span>
-            <button class="popup-close" id="closeChat" type="button" aria-label="Minimize Ash chat">−</button>
+            <span class="chat-live">ENCRYPTED</span>
+            <button class="popup-reset" id="resetChat" type="button" aria-label="Restart chat" title="Restart chat">↻</button>
+            <button class="popup-close" id="closeChat" type="button" aria-label="Minimize Ash chat" title="Minimize chat">−</button>
           </div>
 
           <div class="messages" id="messages" aria-live="polite"></div>
@@ -694,7 +692,7 @@
               aria-label="Your reply" />
             <button id="sendButton" aria-label="Send message">↗</button>
           </div>
-          <p class="chat-foot">Your details help me respond. They are kept private & never shared publicly.</p>
+          <p class="chat-foot">DISTRESS SIGNAL LOGGED · CONNECTION ENCRYPTED</p>
         </div>
       </div>
     </section>
@@ -936,9 +934,10 @@
           <div class="ash-silhouette-card">
             <div class="ash-silhouette-media">
               <img src="{{ url_for('static', filename='images/help.png') }}" class="ash-silhouette-img" alt="Ash Silhouette" />
-              <video class="ash-silhouette-video" autoplay muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true">
-                <source src="{{ url_for('static', filename='images/ash-hero-transparent.webm') }}" type="video/webm" />
-                <source src="{{ url_for('static', filename='images/hero.mp4') }}" type="video/mp4" />
+              <video class="ash-silhouette-video" autoplay muted loop playsinline webkit-playsinline preload="none"
+                poster="{{ url_for('static', filename='images/help.png') }}" aria-hidden="true">
+                <source data-src="{{ url_for('static', filename='images/ash-hero-transparent.webm') }}" type="video/webm" />
+                <source data-src="{{ url_for('static', filename='images/hero.mp4') }}" type="video/mp4" />
               </video>
               <div class="ash-silhouette-overlay"></div>
             </div>
